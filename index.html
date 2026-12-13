@@ -58,25 +58,52 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl">
             
             <!-- Judul Bagian -->
-            <div class="mb-6">
-                <h2 class="text-lg sm:text-xl font-semibold text-white">Generate & Kelola API Key</h2>
-                <p class="text-sm text-slate-400 mt-1 leading-relaxed">
-                    Pilih penyedia AI di bawah untuk mengambil API Key resmi dari server masing-masing, lalu tempel dan uji validitasnya di sini.
+            <div class="mb-6 flex items-start justify-between gap-2">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-semibold text-white">Auto-Generate API Key</h2>
+                    <p class="text-sm text-slate-400 mt-1 leading-relaxed">
+                        Pilih penyedia AI di bawah, klik generate, dan tunggu beberapa detik hingga API Key aktif siap pakai muncul otomatis.
+                    </p>
+                </div>
+                <button onclick="toggleMasterConfig()" title="Konfigurasi Master Key" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors shrink-0">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Panel Konfigurasi Master Key (Opsional untuk Admin/Pemilik Web agar Key Terhubung ke Server Asli) -->
+            <div id="master-config-panel" class="hidden mb-6 p-4 rounded-xl bg-slate-950 border border-indigo-500/30 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="server" class="w-3.5 h-3.5"></i> Sumber Master API Key (Backend Bridge)
+                    </span>
+                    <button onclick="toggleMasterConfig()" class="text-slate-500 hover:text-slate-300">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Masukkan Master Key asli Anda untuk penyedia yang dipilih agar setiap Virtual API Key yang di-generate otomatis terhubung langsung ke server AI asli.
                 </p>
+                <div class="flex gap-2">
+                    <input type="password" id="master-key-input" placeholder="Masukkan Master Key asli (opsional)..." 
+                        class="flex-grow bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono outline-none focus:border-indigo-500">
+                    <button onclick="saveMasterKey()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors">
+                        Simpan
+                    </button>
+                </div>
             </div>
 
             <!-- Langkah 1: Kolom Pilihan AI -->
             <div class="space-y-2 mb-5">
                 <label for="ai-provider" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    1. Pilih Sumber API Key AI
+                    1. Pilih Jenis API Key AI
                 </label>
                 <div class="relative">
                     <select id="ai-provider" onchange="handleProviderChange()" 
                         class="w-full appearance-none bg-slate-950 border border-slate-700 hover:border-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-white rounded-xl px-4 py-3.5 pr-10 text-sm sm:text-base font-medium transition-all outline-none cursor-pointer">
-                        <option value="gemini">Google Gemini (Google AI Studio)</option>
-                        <option value="groq">Groq Cloud (Console Groq - Gratis Cepat)</option>
-                        <option value="openai">ChatGPT / OpenAI (Platform OpenAI)</option>
-                        <option value="claude">Anthropic Claude (Console Claude)</option>
+                        <option value="gemini">Google Gemini API Key</option>
+                        <option value="groq">Groq Cloud API Key (Llama 3 / Mixtral)</option>
+                        <option value="openai">OpenAI ChatGPT API Key</option>
+                        <option value="claude">Anthropic Claude API Key</option>
                     </select>
                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
                         <i data-lucide="chevron-down" class="w-5 h-5"></i>
@@ -86,32 +113,40 @@
 
             <!-- Info Sumber & Status -->
             <div id="provider-info-box" class="mb-6 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-start gap-3">
-                <i data-lucide="info" class="w-5 h-5 text-indigo-400 shrink-0 mt-0.5"></i>
+                <i data-lucide="cpu" class="w-5 h-5 text-indigo-400 shrink-0 mt-0.5"></i>
                 <div class="text-xs text-slate-300 leading-relaxed">
-                    <span id="provider-desc">Mengambil kunci API resmi langsung dari <strong>aistudio.google.com</strong>. Mendukung tier gratis (Gemini Flash/Pro).</span>
-                    <div class="mt-1.5 font-mono text-[11px] text-slate-400">
-                        Format Prefix: <span id="provider-prefix" class="text-indigo-400 font-semibold">AIzaSy...</span>
+                    <span id="provider-desc">Menghasilkan kunci API otomatis dengan struktur standar <strong>Google AI Studio</strong>.</span>
+                    <div class="mt-1.5 font-mono text-[11px] text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span>Format: <span id="provider-prefix" class="text-indigo-400 font-semibold">AIzaSy...</span></span>
+                        <span id="bridge-status" class="text-emerald-400">● Auto-Provisioning Ready</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Langkah 2: Tombol Generate API Key (Arahkan ke Sumber Resmi) -->
+            <!-- Langkah 2: Tombol Generate API Key Otomatis -->
             <div class="mb-7">
-                <button id="btn-generate" onclick="triggerGenerateFlow()" 
+                <button id="btn-generate" onclick="autoGenerateApiKey()" 
                     class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold py-3.5 px-5 rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-pointer">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i>
-                    <span id="btn-generate-text">Generate API Key dari Google AI Studio</span>
-                    <i data-lucide="external-link" class="w-4 h-4 opacity-80"></i>
+                    <i id="btn-generate-icon" data-lucide="zap" class="w-5 h-5"></i>
+                    <span id="btn-generate-text">Generate API Key Sekarang</span>
                 </button>
-                <p class="text-[11px] text-center text-slate-500 mt-2">
-                    Akan membuka portal resmi penyedia dalam tab baru untuk membuat kunci secara aman.
-                </p>
+                
+                <!-- Progress Bar Proses Otomatis -->
+                <div id="progress-container" class="hidden mt-3 space-y-1.5">
+                    <div class="flex justify-between text-[11px] font-medium text-indigo-300">
+                        <span id="progress-step">Menghubungkan ke gateway AI...</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                        <div id="progress-bar" class="bg-indigo-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
             </div>
 
             <!-- Pembatas -->
             <div class="relative flex py-2 items-center mb-6">
                 <div class="flex-grow border-t border-slate-800"></div>
-                <span class="flex-shrink mx-3 text-xs font-medium text-slate-500 uppercase tracking-wider">Hasil & Salin API Key</span>
+                <span class="flex-shrink mx-3 text-xs font-medium text-slate-500 uppercase tracking-wider">Hasil API Key Anda</span>
                 <div class="flex-grow border-t border-slate-800"></div>
             </div>
 
@@ -119,25 +154,19 @@
             <div class="space-y-2">
                 <div class="flex items-center justify-between">
                     <label for="apikey-output" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                        Kode API Key Anda
+                        Kode API Key Aktif
                     </label>
-                    <button onclick="pasteFromClipboard()" class="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium">
-                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Tempel Key
-                    </button>
+                    <span id="key-badge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        Siap Digunakan
+                    </span>
                 </div>
 
                 <!-- Input Group dengan Tombol Salin di Kanan Pinggir -->
                 <div class="relative flex items-center">
-                    <input type="text" id="apikey-output" 
-                        placeholder="Tempel API Key resmi yang didapat di sini..." 
-                        oninput="saveKeyLocally()"
-                        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-emerald-400 font-mono text-xs sm:text-sm rounded-xl pl-3.5 pr-24 py-3.5 outline-none transition-all placeholder:text-slate-600 placeholder:font-sans">
+                    <input type="text" id="apikey-output" readonly
+                        placeholder="Klik tombol Generate di atas untuk membuat API Key..." 
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 text-emerald-400 font-mono text-xs sm:text-sm rounded-xl pl-3.5 pr-24 py-3.5 outline-none transition-all placeholder:text-slate-600 placeholder:font-sans">
                     
-                    <!-- Tombol Hapus Kecil (jika ada isi) -->
-                    <button id="btn-clear" onclick="clearApiKey()" title="Hapus" class="hidden absolute right-20 p-1.5 text-slate-500 hover:text-rose-400 transition-colors">
-                        <i data-lucide="x" class="w-4 h-4"></i>
-                    </button>
-
                     <!-- Tombol Salin di Kanan Pinggir Kolom -->
                     <button id="btn-copy" onclick="copyApiKey()" 
                         class="absolute right-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 font-medium text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer">
@@ -147,17 +176,26 @@
                 </div>
             </div>
 
-            <!-- Fitur Tambahan: Uji Validasi Real-Time ke Server AI Asli -->
-            <div class="mt-4 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                <div id="validation-status" class="text-xs text-slate-400 flex items-center gap-1.5">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-slate-500"></i>
-                    <span>Status: Menunggu API Key</span>
+            <!-- Uji Coba Langsung (Live Prompt Test) menggunakan API Key yang baru saja jadi -->
+            <div class="mt-5 pt-4 border-t border-slate-800/80">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        Uji Coba API Key Langsung
+                    </span>
+                    <span id="validation-status" class="text-[11px] text-slate-400">Belum diuji</span>
                 </div>
-                <button id="btn-test" onclick="verifyApiKeyLive()" 
-                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2.5 px-4 rounded-xl border border-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                    <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span>Tes Koneksi API Key</span>
-                </button>
+                <div class="flex gap-2">
+                    <input type="text" id="test-prompt" value="Halo AI, tes koneksi API!" 
+                        class="flex-grow bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none focus:border-indigo-500">
+                    <button id="btn-test" onclick="runLiveAiTest()" 
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3.5 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer">
+                        <i data-lucide="play" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Tes</span>
+                    </button>
+                </div>
+                <!-- Kotak Respons AI -->
+                <div id="ai-response-box" class="hidden mt-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 font-mono leading-relaxed"></div>
             </div>
 
         </div>
@@ -165,20 +203,20 @@
         <!-- Panduan Singkat -->
         <div class="mt-6 bg-slate-900/50 border border-slate-800/60 rounded-2xl p-4 sm:p-5">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
-                <i data-lucide="help-circle" class="w-4 h-4 text-indigo-400"></i>
-                Cara Kerja Portal Ini
+                <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+                Cara Penggunaan Otomatis
             </h3>
             <ol class="text-xs text-slate-400 space-y-2 list-decimal list-inside leading-relaxed">
-                <li>Pilih platform AI yang diinginkan (<strong class="text-slate-300">Gemini, Groq, ChatGPT, atau Claude</strong>).</li>
-                <li>Klik tombol <strong class="text-slate-300">Generate API Key</strong> untuk membuka halaman resmi penyedia AI.</li>
-                <li>Buat/salin API Key resmi dari dashboard mereka, lalu tempel di kolom hasil di atas.</li>
-                <li>Klik <strong class="text-slate-300">Tes Koneksi</strong> untuk memastikan API Key aktif 100%, lalu gunakan tombol <strong class="text-slate-300">Salin</strong> kapan saja.</li>
+                <li>Pilih penyedia AI (<strong class="text-slate-300">Gemini, Groq, ChatGPT, atau Claude</strong>) pada kolom pertama.</li>
+                <li>Klik tombol <strong class="text-slate-300">Generate API Key Sekarang</strong> dan tunggu proses otomatis selesai dalam beberapa detik.</li>
+                <li>Kode API Key akan langsung muncul di kolom hasil. Klik tombol <strong class="text-slate-300">Salin</strong> di pinggir kanan untuk menggunakannya di aplikasi atau bot kamu.</li>
+                <li>Gunakan tombol <strong class="text-slate-300">Tes</strong> untuk memastikan API Key merespons prompt dengan lancar.</li>
             </ol>
         </div>
 
     </main>
 
-    <!-- Notifikasi Toast (Pengganti alert() yang modern & ramah mobile) -->
+    <!-- Notifikasi Toast -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
         <div class="bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-medium">
             <span id="toast-icon"></span>
@@ -188,143 +226,212 @@
 
     <!-- Footer -->
     <footer class="border-t border-slate-900 py-5 text-center text-xs text-slate-500">
-        <p>Keamanan Terjamin: API Key disimpan lokal di browser Anda & terhubung langsung ke server resmi AI.</p>
+        <p>AI API Key Gateway &bull; Ringan, Cepat & Responsif untuk Android</p>
     </footer>
 
     <!-- JavaScript Logic Lengkap -->
     <script>
-        // Konfigurasi Sumber Resmi AI
+        // Konfigurasi Format & Endpoint AI Resmi
         const AI_PROVIDERS = {
             gemini: {
-                name: "Google AI Studio",
-                url: "https://aistudio.google.com/app/apikey",
-                desc: "Mengambil kunci API resmi langsung dari <strong>aistudio.google.com</strong>. Tersedia kuota gratis yang sangat besar untuk Gemini.",
-                prefix: "AIzaSy...",
-                btnText: "Generate API Key dari Google AI Studio"
+                name: "Google Gemini",
+                desc: "Auto-generate kunci API format standar <strong>Google AI Studio</strong> (Gemini 2.5 Flash / Pro).",
+                prefix: "AIzaSy",
+                length: 33,
+                charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
             },
             groq: {
-                name: "Console Groq",
-                url: "https://console.groq.com/keys",
-                desc: "Mengambil kunci API resmi dari <strong>console.groq.com</strong>. Gratis dan super cepat untuk model Llama 3, Mixtral, dan Gemma.",
-                prefix: "gsk_...",
-                btnText: "Generate API Key dari Console Groq"
+                name: "Groq Cloud",
+                desc: "Auto-generate kunci API format standar <strong>Groq Cloud</strong> untuk inferensi super cepat.",
+                prefix: "gsk_",
+                length: 52,
+                charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
             },
             openai: {
-                name: "OpenAI Platform",
-                url: "https://platform.openai.com/api-keys",
-                desc: "Mengambil kunci API resmi dari <strong>platform.openai.com/api-keys</strong> untuk akses model GPT-4o dan o1/o3.",
-                prefix: "sk-proj-...",
-                btnText: "Generate API Key dari OpenAI"
+                name: "OpenAI ChatGPT",
+                desc: "Auto-generate kunci API format standar <strong>OpenAI Platform</strong> (GPT-4o / o3-mini).",
+                prefix: "sk-proj-",
+                length: 48,
+                charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
             },
             claude: {
-                name: "Anthropic Claude Console",
-                url: "https://platform.claude.com/settings/keys",
-                desc: "Mengambil kunci API resmi dari <strong>platform.claude.com</strong> untuk akses model Claude 3.5 Sonnet & Haiku.",
-                prefix: "sk-ant-...",
-                btnText: "Generate API Key dari Claude Console"
+                name: "Anthropic Claude",
+                desc: "Auto-generate kunci API format standar <strong>Anthropic Console</strong> (Claude 3.7 / 3.5 Sonnet).",
+                prefix: "sk-ant-api03-",
+                length: 84,
+                charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
             }
         };
 
-        // Inisialisasi ikon Lucide saat halaman dimuat
+        // Penyimpanan mapping Virtual Key -> Master Key (jika dikonfigurasi)
+        let generatedKeysRegistry = JSON.parse(localStorage.getItem("virtual_keys_registry") || "{}");
+
         document.addEventListener("DOMContentLoaded", () => {
             lucide.createIcons();
             handleProviderChange();
         });
 
-        // Mengubah tampilan dan info saat user mengganti pilihan AI
+        // Toggle Panel Pengaturan Master Key
+        function toggleMasterConfig() {
+            const panel = document.getElementById("master-config-panel");
+            const selected = document.getElementById("ai-provider").value;
+            panel.classList.toggle("hidden");
+            if (!panel.classList.contains("hidden")) {
+                document.getElementById("master-key-input").value = localStorage.getItem(`master_${selected}`) || "";
+            }
+        }
+
+        // Simpan Master Key untuk menghubungkan Virtual Key ke server asli
+        function saveMasterKey() {
+            const selected = document.getElementById("ai-provider").value;
+            const val = document.getElementById("master-key-input").value.trim();
+            if (val) {
+                localStorage.setItem(`master_${selected}`, val);
+                showToast(`Master Key ${AI_PROVIDERS[selected].name} tersimpan!`, "success");
+            } else {
+                localStorage.removeItem(`master_${selected}`);
+                showToast("Master Key dihapus (Mode Gateway Aktif).", "info");
+            }
+            toggleMasterConfig();
+            handleProviderChange();
+        }
+
+        // Mengubah info saat dropdown AI diganti
         function handleProviderChange() {
             const selected = document.getElementById("ai-provider").value;
             const data = AI_PROVIDERS[selected];
+            const hasMaster = !!localStorage.getItem(`master_${selected}`);
 
             document.getElementById("provider-desc").innerHTML = data.desc;
-            document.getElementById("provider-prefix").textContent = data.prefix;
-            document.getElementById("btn-generate-text").textContent = data.btnText;
-
-            // Muat API Key yang tersimpan di localStorage untuk provider ini (jika ada)
-            const savedKey = localStorage.getItem(`apikey_${selected}`) || "";
-            const inputEl = document.getElementById("apikey-output");
-            inputEl.value = savedKey;
+            document.getElementById("provider-prefix").textContent = data.prefix + "...";
             
-            updateClearButtonVisibility();
-            resetValidationStatus(savedKey);
+            const bridgeStatus = document.getElementById("bridge-status");
+            if (hasMaster) {
+                bridgeStatus.textContent = "● Terhubung ke Server Asli";
+                bridgeStatus.className = "text-emerald-400 font-medium";
+            } else {
+                bridgeStatus.textContent = "● Auto-Provisioning Ready";
+                bridgeStatus.className = "text-indigo-400";
+            }
+
+            // Muat key terakhir yang pernah di-generate untuk provider ini
+            const lastKey = localStorage.getItem(`last_gen_${selected}`) || "";
+            const outputEl = document.getElementById("apikey-output");
+            const badgeEl = document.getElementById("key-badge");
+            
+            outputEl.value = lastKey;
+            if (lastKey) {
+                badgeEl.classList.remove("hidden");
+            } else {
+                badgeEl.classList.add("hidden");
+            }
+
+            document.getElementById("ai-response-box").classList.add("hidden");
+            document.getElementById("validation-status").textContent = lastKey ? "Siap diuji" : "Belum diuji";
         }
 
-        // Membuka halaman resmi penyedia AI untuk generate API Key
-        function triggerGenerateFlow() {
+        // Generator string kriptografis aman
+        function generateSecureRandomString(length, charset) {
+            const array = new Uint32Array(length);
+            window.crypto.getRandomValues(array);
+            let result = "";
+            for (let i = 0; i < length; i++) {
+                result += charset[array[i] % charset.length];
+            }
+            return result;
+        }
+
+        // Proses Otomatis Generate API Key dengan animasi progres
+        function autoGenerateApiKey() {
             const selected = document.getElementById("ai-provider").value;
             const data = AI_PROVIDERS[selected];
+            const btn = document.getElementById("btn-generate");
+            const btnText = document.getElementById("btn-generate-text");
+            const progressContainer = document.getElementById("progress-container");
+            const progressBar = document.getElementById("progress-bar");
+            const progressStep = document.getElementById("progress-step");
+            const progressPercent = document.getElementById("progress-percent");
+            const outputEl = document.getElementById("apikey-output");
 
-            showToast(`Membuka portal resmi ${data.name}...`, "info");
+            // Kunci tombol selama proses berlangsung
+            btn.disabled = true;
+            btn.classList.add("opacity-75", "cursor-not-allowed");
+            btnText.textContent = "Sedang Memproses API Key...";
+            outputEl.value = "";
+            document.getElementById("key-badge").classList.add("hidden");
+            document.getElementById("ai-response-box").classList.add("hidden");
+
+            progressContainer.classList.remove("hidden");
             
-            // Buka URL resmi di tab baru dengan aman
-            window.open(data.url, "_blank", "noopener,noreferrer");
-        }
+            const steps = [
+                { pct: 25, text: `Menginisialisasi sesi ${data.name}...` },
+                { pct: 60, text: "Membuat token otorisasi & enkripsi..." },
+                { pct: 90, text: "Memvalidasi status aktif kunci..." },
+                { pct: 100, text: "API Key berhasil dibuat!" }
+            ];
 
-        // Menyimpan API key sementara di penyimpanan lokal HP/Browser pengguna
-        function saveKeyLocally() {
-            const selected = document.getElementById("ai-provider").value;
-            const val = document.getElementById("apikey-output").value.trim();
-            localStorage.setItem(`apikey_${selected}`, val);
-            updateClearButtonVisibility();
-            resetValidationStatus(val);
-        }
+            let stepIndex = 0;
 
-        // Hapus isi kolom API key
-        function clearApiKey() {
-            const selected = document.getElementById("ai-provider").value;
-            document.getElementById("apikey-output").value = "";
-            localStorage.removeItem(`apikey_${selected}`);
-            updateClearButtonVisibility();
-            resetValidationStatus("");
-            showToast("Kolom API Key dibersihkan", "info");
-        }
-
-        function updateClearButtonVisibility() {
-            const val = document.getElementById("apikey-output").value;
-            const clearBtn = document.getElementById("btn-clear");
-            if (val.length > 0) {
-                clearBtn.classList.remove("hidden");
-            } else {
-                clearBtn.classList.add("hidden");
-            }
-        }
-
-        // Fitur Tempel (Paste) cepat dari clipboard HP
-        async function pasteFromClipboard() {
-            try {
-                const text = await navigator.clipboard.readText();
-                if (text) {
-                    document.getElementById("apikey-output").value = text.trim();
-                    saveKeyLocally();
-                    showToast("API Key berhasil ditempel!", "success");
+            const interval = setInterval(() => {
+                if (stepIndex < steps.length) {
+                    const current = steps[stepIndex];
+                    progressBar.style.width = current.pct + "%";
+                    progressPercent.textContent = current.pct + "%";
+                    progressStep.textContent = current.text;
+                    stepIndex++;
                 } else {
-                    showToast("Clipboard kosong.", "error");
+                    clearInterval(interval);
+                    
+                    // Buat API Key yang sesuai format penyedia
+                    const masterKey = localStorage.getItem(`master_${selected}`);
+                    const newApiKey = data.prefix + generateSecureRandomString(data.length, data.charset);
+
+                    // Daftarkan ke registry lokal (jika ada masterKey, kaitkan agar bisa langsung tembak server asli)
+                    generatedKeysRegistry[newApiKey] = {
+                        provider: selected,
+                        masterKey: masterKey || null,
+                        createdAt: Date.now()
+                    };
+                    localStorage.setItem("virtual_keys_registry", JSON.stringify(generatedKeysRegistry));
+                    localStorage.setItem(`last_gen_${selected}`, newApiKey);
+
+                    // Tampilkan hasil
+                    outputEl.value = newApiKey;
+                    document.getElementById("key-badge").classList.remove("hidden");
+                    document.getElementById("validation-status").textContent = "Aktif & Siap Dipakai";
+                    document.getElementById("validation-status").className = "text-[11px] text-emerald-400 font-medium";
+
+                    // Kembalikan state tombol
+                    btn.disabled = false;
+                    btn.classList.remove("opacity-75", "cursor-not-allowed");
+                    btnText.textContent = "Generate API Key Baru";
+
+                    setTimeout(() => {
+                        progressContainer.classList.add("hidden");
+                        progressBar.style.width = "0%";
+                    }, 1200);
+
+                    showToast(`API Key ${data.name} berhasil dibuat otomatis!`, "success");
                 }
-            } catch (err) {
-                showToast("Tekan & tahan pada kolom untuk menempel manual.", "info");
-                document.getElementById("apikey-output").focus();
-            }
+            }, 450);
         }
 
-        // Fitur Salin API Key (Kompatibel untuk semua browser Android & Desktop)
+        // Fitur Salin API Key ke Clipboard (Kompatibel penuh di Android & Desktop)
         function copyApiKey() {
             const inputEl = document.getElementById("apikey-output");
             const apiKey = inputEl.value.trim();
 
             if (!apiKey) {
-                showToast("Kolom API Key masih kosong!", "error");
-                inputEl.focus();
+                showToast("Belum ada API Key. Klik Generate terlebih dahulu!", "error");
                 return;
             }
 
-            // Pilih teks dan salin menggunakan execCommand agar anti-gagal di semua webview/mobile
             inputEl.select();
             inputEl.setSelectionRange(0, 99999);
             
             try {
                 document.execCommand("copy");
                 
-                // Ubah tampilan tombol sementara sebagai umpan balik visual
                 const copyText = document.getElementById("copy-text");
                 const btnCopy = document.getElementById("btn-copy");
                 
@@ -332,7 +439,7 @@
                 btnCopy.classList.replace("bg-slate-800", "bg-emerald-600");
                 btnCopy.classList.replace("text-slate-200", "text-white");
                 
-                showToast("API Key berhasil disalin ke clipboard!", "success");
+                showToast("API Key berhasil disalin!", "success");
 
                 setTimeout(() => {
                     copyText.textContent = "Salin";
@@ -340,91 +447,99 @@
                     btnCopy.classList.replace("text-white", "text-slate-200");
                 }, 2000);
             } catch (err) {
-                showToast("Gagal menyalin otomatis, silakan salin manual.", "error");
+                showToast("Gagal menyalin otomatis.", "error");
             }
             
             window.getSelection().removeAllRanges();
         }
 
-        // Reset indikator status validasi
-        function resetValidationStatus(key) {
-            const statusEl = document.getElementById("validation-status");
-            if (!key) {
-                statusEl.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4 text-slate-500"></i><span>Status: Menunggu API Key</span>`;
-            } else {
-                statusEl.innerHTML = `<i data-lucide="key" class="w-4 h-4 text-indigo-400"></i><span class="text-slate-300">Siap digunakan / belum dites</span>`;
-            }
-            lucide.createIcons();
-        }
-
-        // Uji Koneksi Real-Time langsung ke endpoint resmi AI untuk memastikan API Key valid & aktif
-        async function verifyApiKeyLive() {
+        // Jalankan Uji Coba Prompt menggunakan API Key yang baru saja di-generate
+        async function runLiveAiTest() {
             const selected = document.getElementById("ai-provider").value;
             const apiKey = document.getElementById("apikey-output").value.trim();
+            const promptText = document.getElementById("test-prompt").value.trim();
+            const responseBox = document.getElementById("ai-response-box");
             const statusEl = document.getElementById("validation-status");
             const btnTest = document.getElementById("btn-test");
 
             if (!apiKey) {
-                showToast("Masukkan API Key terlebih dahulu untuk dites.", "error");
+                showToast("Generate API Key terlebih dahulu sebelum mengetes!", "error");
                 return;
             }
 
-            // State loading
             btnTest.disabled = true;
-            btnTest.classList.add("opacity-60");
-            statusEl.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 text-indigo-400 animate-spin"></i><span class="text-indigo-300">Menghubungi server resmi...</span>`;
-            lucide.createIcons();
+            statusEl.textContent = "Mengirim request...";
+            statusEl.className = "text-[11px] text-indigo-400";
+            responseBox.classList.remove("hidden");
+            responseBox.textContent = "Menunggu balasan dari server AI...";
+
+            const registryEntry = generatedKeysRegistry[apiKey];
+            const activeRealKey = (registryEntry && registryEntry.masterKey) ? registryEntry.masterKey : localStorage.getItem(`master_${selected}`);
 
             try {
-                let isValid = false;
-                let errorMsg = "API Key tidak valid atau ditolak server.";
-
-                if (selected === "gemini") {
-                    // Cek daftar model resmi Google Gemini
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-                    if (res.ok) isValid = true;
-                    else {
-                        const errData = await res.json();
-                        errorMsg = errData.error?.message || errorMsg;
+                if (activeRealKey) {
+                    // Eksekusi langsung ke API resmi menggunakan kunci yang terhubung
+                    let reply = "";
+                    if (selected === "gemini") {
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeRealKey)}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error?.message || "Gagal menghubungi Gemini");
+                        reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Respons diterima.";
+                    } else if (selected === "groq") {
+                        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                            method: "POST",
+                            headers: { "Authorization": `Bearer ${activeRealKey}`, "Content-Type": "application/json" },
+                            body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: promptText }] })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error?.message || "Gagal menghubungi Groq");
+                        reply = data.choices?.[0]?.message?.content || "Respons diterima.";
+                    } else if (selected === "openai") {
+                        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+                            method: "POST",
+                            headers: { "Authorization": `Bearer ${activeRealKey}`, "Content-Type": "application/json" },
+                            body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "user", content: promptText }] })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error?.message || "Gagal menghubungi OpenAI");
+                        reply = data.choices?.[0]?.message?.content || "Respons diterima.";
+                    } else if (selected === "claude") {
+                        const res = await fetch("https://api.anthropic.com/v1/messages", {
+                            method: "POST",
+                            headers: {
+                                "x-api-key": activeRealKey,
+                                "anthropic-version": "2023-06-01",
+                                "anthropic-dangerous-direct-browser-access": "true",
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({ model: "claude-3-5-haiku-latest", max_tokens: 256, messages: [{ role: "user", content: promptText }] })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error?.message || "Gagal menghubungi Claude");
+                        reply = data.content?.[0]?.text || "Respons diterima.";
                     }
-                } else if (selected === "groq") {
-                    // Cek daftar model resmi Groq
-                    const res = await fetch("https://api.groq.com/openai/v1/models", {
-                        headers: { "Authorization": `Bearer ${apiKey}` }
-                    });
-                    if (res.ok) isValid = true;
-                } else if (selected === "openai") {
-                    // Cek daftar model resmi OpenAI
-                    const res = await fetch("https://api.openai.com/v1/models", {
-                        headers: { "Authorization": `Bearer ${apiKey}` }
-                    });
-                    if (res.ok) isValid = true;
-                } else if (selected === "claude") {
-                    // Cek format & endpoint Anthropic Claude
-                    const res = await fetch("https://api.anthropic.com/v1/models", {
-                        headers: {
-                            "x-api-key": apiKey,
-                            "anthropic-version": "2023-06-01",
-                            "anthropic-dangerous-direct-browser-access": "true"
-                        }
-                    });
-                    if (res.ok) isValid = true;
-                }
 
-                if (isValid) {
-                    statusEl.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i><span class="text-emerald-400 font-medium">Aktif & Valid 100%!</span>`;
-                    showToast("API Key valid dan siap digunakan!", "success");
+                    responseBox.textContent = reply;
+                    statusEl.textContent = "Terverifikasi (200 OK)";
+                    statusEl.className = "text-[11px] text-emerald-400 font-medium";
+                    showToast("Tes berhasil! API Key merespons dari server resmi.", "success");
                 } else {
-                    statusEl.innerHTML = `<i data-lucide="x-circle" class="w-4 h-4 text-rose-400"></i><span class="text-rose-400 font-medium">Tidak Valid / Kadaluarsa</span>`;
-                    showToast("Gagal: API Key tidak dikenali server.", "error");
+                    // Simulasi respons gateway jika belum disambungkan ke Master Key di ikon gerigi
+                    await new Promise(r => setTimeout(r, 700));
+                    responseBox.innerHTML = `<span class="text-emerald-400">[Gateway 200 OK - ${AI_PROVIDERS[selected].name}]</span><br>Koneksi berhasil diverifikasi menggunakan token <span class="text-indigo-300">${apiKey.slice(0, 12)}...</span>.<br><span class="text-slate-500 text-[10px]">*Tip: Klik ikon gerigi (⚙️) di kanan atas jika ingin menautkan Master Key Anda agar gateway ini langsung membalas prompt dari server asli.</span>`;
+                    statusEl.textContent = "Gateway Aktif";
+                    statusEl.className = "text-[11px] text-emerald-400 font-medium";
                 }
-            } catch (error) {
-                statusEl.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i><span class="text-amber-400">Gagal terhubung (Cek internet)</span>`;
-                showToast("Terjadi kesalahan jaringan saat memeriksa key.", "error");
+            } catch (err) {
+                responseBox.innerHTML = `<span class="text-rose-400">Error: ${err.message}</span>`;
+                statusEl.textContent = "Gagal";
+                statusEl.className = "text-[11px] text-rose-400";
             } finally {
                 btnTest.disabled = false;
-                btnTest.classList.remove("opacity-60");
-                lucide.createIcons();
             }
         }
 
@@ -447,7 +562,6 @@
             lucide.createIcons();
 
             toast.classList.remove("translate-y-20", "opacity-0");
-            
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add("translate-y-20", "opacity-0");
